@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALT 生成引擎 V4.1 (Fix Edition)</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: #111111;
+            --text-main: #ffffff;
+            --text-sub: #888888;
+            --accent: #ffffff;
+            --border: #333333;
+            --green: #00ff41; 
+            --gold: #ffd700;
+            --orange: #ff5f00;
+            --blue: #00f0ff;
+            --purple: #bd00ff;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-weight: 900;
+            letter-spacing: 3px;
+            margin-bottom: 5px;
+            font-size: 2rem;
+            text-transform: uppercase;
+            text-align: center;
+            background: linear-gradient(90deg, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-sub);
+            font-size: 0.8rem;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+            text-align: center;
+            opacity: 0.7;
+        }
+
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 700px;
+            margin-bottom: 30px;
+        }
+
+        @media (min-width: 600px) {
+            .controls {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        button {
+            background: #0a0a0a;
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            padding: 15px 5px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        button:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: #222;
+            box-shadow: 0 0 15px rgba(255,255,255,0.1);
+        }
+
+        button.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        button.random-btn {
+            border-color: var(--text-main);
+            color: var(--text-main);
+        }
+        button.random-btn:hover {
+            background: var(--text-main);
+            color: #000;
+        }
+
+        /* Output Card */
+        .output-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            box-sizing: border-box;
+            display: none;
+            animation: fadeIn 0.5s ease;
+            margin-bottom: 50px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Rare Drop Effect */
+        .output-card.rare-drop {
+            border: 2px solid var(--gold);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+        }
+        .output-card.rare-drop::before {
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+
+        .output-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--green), transparent);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tag-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: #222;
+            color: #aaa;
+            padding: 3px 8px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            border-radius: 2px;
+            text-transform: uppercase;
+            border: 1px solid #333;
+        }
+
+        .tag.series-tag { color: #fff; border-color: #fff; }
+        .tag.color-tag { color: var(--blue); border-color: var(--blue); }
+        .tag.tech-tag { color: var(--purple); border-color: var(--purple); }
+        
+        .tag.rare-tag { 
+            background: var(--gold); 
+            color: #000; 
+            border-color: var(--gold); 
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .cool-name-container {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .cool-name-label {
+            font-size: 0.7rem;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .alt-fusion-word {
+            color: var(--green);
+            font-weight: bold;
+        }
+
+        .cool-name {
+            font-family: 'Impact', 'Helvetica Neue', sans-serif;
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            color: #fff;
+            letter-spacing: 1px;
+            line-height: 1.1;
+        }
+        
+        .product-real-name {
+            font-size: 1rem;
+            color: var(--text-sub);
+            margin-top: 5px;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            color: var(--orange);
+            margin-bottom: 8px;
+            margin-top: 25px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        .desc-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #ddd;
+        }
+
+        /* English Sentence Highlight */
+        .slogan-box {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 3px solid var(--green);
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .slogan-label {
+            font-size: 0.7rem;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .slogan-text {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: var(--green);
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+        
+        .mandatory-text {
+            color: #aaa;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            font-weight: normal;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Prompt Boxes */
+        .prompt-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .prompt-box {
+            background: #080808;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            border: 1px solid #333;
+            word-break: break-all;
+            position: relative;
+            line-height: 1.4;
+        }
+
+        .prompt-cn { color: #aaa; border-left: 2px solid #555; }
+        .prompt-en { color: var(--green); border-left: 2px solid var(--green); }
+
+        .copy-btn {
+            background: #222;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 10px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-top: 5px;
+            width: 100%;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        .copy-btn:hover {
+            background: var(--green);
+            color: #000;
+            border-color: var(--green);
+        }
+
+        footer {
+            margin-top: auto;
+            font-size: 0.7rem;
+            color: #444;
+            text-align: center;
+            padding-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>ALT 生成引擎 V4.1</h1>
+    <p class="subtitle">FIXED VERSION // READY TO GENERATE</p>
+
+    <div class="controls">
+        <button onclick="generate('TAP')">歷史藝術 <span class="code">TAP</span></button>
+        <button onclick="generate('WT')">世界環遊 <span class="code">WT</span></button>
+        <button onclick="generate('DA')">夢幻動物 <span class="code">DA</span></button>
+        <button onclick="generate('MUS')">極簡機能 <span class="code">MUS</span></button>
+        <button onclick="generate('EE')">彩蛋系列 <span class="code">EE</span></button>
+        <button onclick="generate('RANDOM')" class="random-btn">⚡ 隨機生成 <span class="code">SYSTEM GENERATE</span></button>
+    </div>
+
+    <div id="output" class="output-card">
+        <div class="tag-row">
+            <span id="seriesTag" class="tag series-tag">SERIES</span>
+            <span id="colorTag" class="tag color-tag">COLOR</span>
+            <span id="techTag" class="tag tech-tag">TECH</span>
+            <span id="catTag" class="tag">CATEGORY</span>
+        </div>
+
+        <div class="cool-name-container">
+            <div class="cool-name-label">
+                <span>PROJECT CODE NAME</span>
+                <span id="fusionWord" class="alt-fusion-word">BRANDING: ALTIGER</span>
+            </div>
+            <div id="coolName" class="cool-name">TAP-25 // MONA LISA BOMBER</div>
+            <div id="realName" class="product-real-name">Mona Lisa Embroidery MA-1 Jacket</div>
+        </div>
+
+        <div class="content-box">
+            <div class="section-title">設計概念 (Design Concept)</div>
+            <div id="designConcept" class="desc-text">描述...</div>
+        </div>
+
+        <div class="slogan-box">
+            <span class="slogan-label">MANDATORY ON-PRODUCT TEXT (設計必備文字)</span>
+            <div id="engSentence" class="slogan-text">"ART IS ETERNAL"</div>
+            <div id="mustHaveText" class="mandatory-text">+ "The Art Project" + "Mona Lisa"</div>
+        </div>
+
+        <div class="prompt-container">
+            <div>
+                <div class="section-title">中文提示詞解析 (Reference)</div>
+                <div id="promptCN" class="prompt-box prompt-cn">
+                    中文解析...
+                </div>
+            </div>
+
+            <div>
+                <div class="section-title">AI 繪圖提示詞 (Midjourney / SD)</div>
+                <div id="promptEN" class="prompt-box prompt-en">
+                    Prompt code...
+                </div>
+                <button class="copy-btn" onclick="copyPrompt()">COPY PROMPT</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>© 2025 ALT BRAND SYSTEM. <br>INTERNAL USE ONLY.</footer>
+
+    <script>
+        // --- 資料庫 (Database) ---
+        
+        const seriesData = {
+            "TAP": {
+                name: "歷史藝術系列", code: "TAP", fullEnName: "The Art Project",
+                stylePrompt: "luxury high-end fashion aesthetic, minimalist museum layout, serif typography, clean composition, premium texture",
+                styleCN: "高端奢侈質感、極簡博物館排版、襯線字體",
+                elements: [
+                    { en: "Mona Lisa", cn: "蒙娜麗莎" }, { en: "Starry Night", cn: "梵谷星夜" },
+                    { en: "The Great Wave", cn: "神奈川沖浪裏" }, { en: "David Statue", cn: "大衛像" },
+                    { en: "Girl with a Pearl Earring", cn: "戴珍珠耳環的少女" }, { en: "The Creation of Adam", cn: "創世紀：亞當" },
+                    { en: "The Scream", cn: "吶喊" }, { en: "Birth of Venus", cn: "維納斯的誕生" },
+                    { en: "The Last Supper", cn: "最後的晚餐" }, { en: "Liberty Leading the People", cn: "自由引導人民" }
+                ],
+                slogans: [
+                    "ART IS ETERNAL", "WEAR THE MASTERPIECE", "HISTORY REWRITTEN", "CLASSIC VISION", "TIMELESS SOUL"
+                ]
+            },
+            "WT": {
+                name: "世界環遊系列", code: "WT", fullEnName: "World Tour",
+                stylePrompt: "industrial deconstruction style, streetwear aesthetic, bold geometric lines, helvetica typography, coordinates details",
+                styleCN: "工業解構風格、街頭潮流、幾何切割、座標細節",
+                elements: [
+                    { en: "TOKYO Shibuya", cn: "東京涉谷" }, { en: "PARIS Eiffel", cn: "巴黎鐵塔" },
+                    { en: "NEW YORK Statue", cn: "紐約自由女神" }, { en: "LONDON Big Ben", cn: "倫敦大笨鐘" },
+                    { en: "CAIRO Pyramids", cn: "開羅金字塔" }, { en: "ICELAND Aurora", cn: "冰島極光" },
+                    { en: "TAIPEI 101", cn: "台北 101" }, { en: "EVEREST Summit", cn: "聖母峰" }
+                ],
+                slogans: [
+                    "CITIZEN OF NOWHERE", "NO BORDERS AT ALL", "FLIGHT MODE ON", "WORLDWIDE CHAOS", "TRAVEL IS REBELLION"
+                ]
+            },
+            "DA": {
+                name: "夢幻動物系列", code: "DA", fullEnName: "Dream Animals",
+                stylePrompt: "vintage american sports style, old school mascot illustration, bold varsity typography, thick outlines, retro comic colors",
+                styleCN: "美式復古運動風、Old School 漫畫吉祥物、粗體大學字",
+                elements: [
+                    { en: "Roaring Tiger", cn: "咆哮猛虎" }, { en: "Lone Wolf", cn: "孤狼" },
+                    { en: "Bald Eagle", cn: "白頭鷹" }, { en: "Grizzly Bear", cn: "灰熊" },
+                    { en: "Great White Shark", cn: "大白鯊" }, { en: "King Lion", cn: "獅王" },
+                    { en: "Fierce Bulldog", cn: "鬥牛犬" }, { en: "King Cobra", cn: "眼鏡王蛇" }
+                ],
+                slogans: [
+                    "UNLEASH THE BEAST", "BORN TO BE WILD", "SAVAGE INSTINCT", "KING OF THE JUNGLE", "PREDATOR SQUAD"
+                ]
+            },
+            "MUS": {
+                name: "極簡機能系列", code: "MUS", fullEnName: "Minimal Utility Series",
+                stylePrompt: "futuristic techwear aesthetic, cyberpunk details, matte black textures, utilitarian typography, data visualization graphics",
+                styleCN: "未來機能風格、Cyberpunk 細節、消光質感、數據圖表",
+                elements: [
+                    { en: "3D Metallic", cn: "金屬立體質感" }, { en: "Pixel Glitch", cn: "像素故障風" },
+                    { en: "Stencil Text", cn: "軍事噴漆字" }, { en: "Neon Sign", cn: "霓虹燈管" },
+                    { en: "Heat Map", cn: "熱感應圖譜" }, { en: "Wireframe", cn: "藍圖線框" }
+                ],
+                slogans: [
+                    "SYSTEM OPERATIONAL", "FUTURE IS NOW", "UTILITY DEFINED", "DATA OVERLOAD", "ACCESS GRANTED"
+                ]
+            },
+            "EE": {
+                name: "彩蛋系列", code: "EE", fullEnName: "Easter Eggs",
+                stylePrompt: "pop art aesthetic, high contrast vibrant colors, bold symbolic graphics, skate culture vibe, sticker art style",
+                styleCN: "普普藝術美學、高對比鮮豔色、滑板文化、貼紙風格",
+                elements: [
+                    { en: "Astronaut", cn: "太空人" }, { en: "UFO", cn: "飛碟" },
+                    { en: "Pizza Slice", cn: "披薩切片" }, { en: "Game Boy", cn: "復古遊戲機" },
+                    { en: "Lightning", cn: "閃電" }, { en: "Skull", cn: "骷髏" },
+                    { en: "Rubber Duck", cn: "黃色小鴨" }, { en: "Cherry Bomb", cn: "櫻桃炸彈" }
+                ],
+                slogans: [
+                    "EXPECT THE UNEXPECTED", "LIMITED EDITION DROP", "POP CULTURE CULT", "HIDDEN TREASURE", "GAME OVER PRESS START"
+                ]
+            }
+        };
+
+        const jacketsList = [
+            "MA-1 Bomber Jacket|MA-1 飛行外套", "Denim Trucker Jacket|經典牛仔外套",
+            "3M Reflective Windbreaker|全版 3M 反光外套", "Leather Biker Jacket|騎士真皮夾克",
+            "Oversized Zip Hoodie|寬版連帽外套", "Nylon Coach Jacket|尼龍教練外套",
+            "Padded Puffer Jacket|機能鋪棉外套", "Sukajan Souvenir Jacket|橫須賀刺繡外套",
+            "Heavy Down Jacket|極地羽絨外套", "Flocked Work Jacket|植絨工作夾克",
+            "M-65 Field Jacket|M-65 野戰外套", "Varsity Baseball Jacket|棒球外套",
+            "Anorak Pullover|半拉鍊防風上衣", "Sherpa Fleece Jacket|羊羔毛外套",
+            "Tactical Vest|戰術背心(外搭式)"
+        ];
+
+        const otherApparel = [
+            "Heavyweight T-shirt|重磅 T-shirt", "Short Sleeve Shirt|短袖襯衫",
+            "Cargo Pants|工裝長褲", "Mesh Shorts|網眼運動短褲", "Denim Jeans|破壞牛仔褲"
+        ];
+
+        const lifestyle = [
+            "Crossbody Bag|隨身小包", "Tactical Backpack|戰術後背包", 
+            "Bucket Hat|漁夫帽", "Dad Hat|老帽", 
+            "Leather Wallet|真皮錢包", "Skateboard Deck|滑板板身",
+            "Bedding Set|潮流床包組", "Mini Fridge|潮流小冰箱",
+            "Safe Box|重型保險箱", "Electric Bike|電動單車(E-Bike)"
+        ];
+
+        const rareItems = [
+            "PlayStation 5 Console|PlayStation 5 主機", "Nintendo Switch OLED|Nintendo Switch OLED",
+            "Xbox Series X|Xbox Series X 主機", "iPad Pro|iPad Pro 平板", "MacBook Pro|MacBook Pro 筆電"
+        ];
+
+        // --- Logic Functions ---
+
+        function getRandomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // COLOR LOGIC V4.0
+        function getColor() {
+            let r = Math.random();
+            if (r < 0.70) return { en: "Matte Black", cn: "消光黑" }; // 70%
+            if (r < 0.75) return { en: "Dark Grey", cn: "深鐵灰" }; // 5%
+            if (r < 0.80) return { en: "Dark Ink Green", cn: "深墨綠" }; // 5%
+            if (r < 0.82) return { en: "Dark Green Camouflage", cn: "墨綠迷彩" }; // 2%
+            if (r < 0.85) return { en: "Black & White Camouflage", cn: "黑白迷彩" }; // 3%
+            if (r < 0.87) return { en: "Desert Camouflage", cn: "沙漠迷彩" }; // 2%
+            if (r < 0.90) return { en: "Dark Brown", cn: "深咖啡" }; // 3%
+            return { en: "Khaki", cn: "卡其色" }; // 10% (Remainder)
+        }
+
+        function getAltFusion(seriesCode, elementEn) {
+            let el = elementEn.toUpperCase();
+            if (el.includes("TIGER")) return "ALTIGER";
+            if (el.includes("WOLF")) return "ALTWOLF";
+            if (el.includes("LION")) return "ALTLION";
+            if (el.includes("BEAR")) return "ALTBEAR";
+            if (el.includes("EAGLE")) return "ALTEAGLE";
+            if (el.includes("SHARK")) return "ALTSHARK";
+            
+            if (seriesCode === 'TAP') return getRandomItem(["ALTART", "ALTHISTORY", "ALTMUSEUM", "ALTCLASSIC"]);
+            if (seriesCode === 'WT') return getRandomItem(["ALTEARTH", "ALTRAVEL", "ALTOUR", "ALTCITY"]);
+            if (seriesCode === 'DA') return "ALTBEAST"; 
+            if (seriesCode === 'MUS') return getRandomItem(["ALTECH", "ALTSYS", "ALTCORE", "ALTMODE"]);
+            if (seriesCode === 'EE') return getRandomItem(["ALTPOP", "ALTEGG", "ALTHYPE", "ALTDROP"]);
+            return "ALTBRAND";
+        }
+
+        function generate(selectedSeriesCode) {
+            // 1. Series & Data
+            let seriesKeys = Object.keys(seriesData);
+            let code = selectedSeriesCode === 'RANDOM' ? getRandomItem(seriesKeys) : selectedSeriesCode;
+            let series = seriesData[code];
+
+            // 2. Rare Drop (5%)
+            let isRare = Math.random() < 0.05;
+            let prodObj, techObj;
+            // 3. Color Selection
+            let colorObj = getColor();
+
+            if (isRare) {
+                let rareRaw = getRandomItem(rareItems);
+                let [en, cn] = rareRaw.split("|");
+                prodObj = { en: en, cn: cn, category: "💎 RARE DROP" };
+                techObj = { en: "Custom Skin Wrap", cn: "機身彩繪包膜", type: "RARE" };
+            } else {
+                let rand = Math.random();
+                let category, productStr;
+                if (rand < 0.40) { 
+                    category = "Jacket (外套)"; productStr = getRandomItem(jacketsList);
+                } else if (rand < 0.60) {
+                    category = "Apparel (服飾)"; productStr = getRandomItem(otherApparel);
+                } else {
+                    category = "Lifestyle (生活)"; productStr = getRandomItem(lifestyle);
+                }
+                let [en, cn] = productStr.split("|");
+                prodObj = { en, cn, category };
+
+                let tRand = Math.random();
+                if (tRand < 0.30) techObj = { en: "High-density Embroidery", cn: "高密度立體刺繡", type: "EMB" };
+                else if (tRand < 0.50) techObj = { en: "Silk Screen Printing", cn: "網版印刷", type: "PRT" };
+                else if (tRand < 0.70) techObj = { en: "3M Reflective Material", cn: "3M 反光材質", type: "3M" };
+                else if (tRand < 0.80) techObj = { en: "Glow-in-the-dark Ink", cn: "夜光塗料", type: "GLOW" };
+                else techObj = { en: "Mixed Media Patchwork", cn: "複合媒材拼接", type: "MIX" };
+                
+                if (prodObj.en.includes("Fridge") || prodObj.en.includes("Safe") || prodObj.en.includes("Bike")) {
+                     techObj = { en: "Industrial Decal / Paint", cn: "工業烤漆/貼紙", type: "PAINT" };
+                }
+            }
+
+            // 4. Element & Slogan
+            let elementObj;
+            if (code === 'DA' && Math.random() < 0.5) {
+                elementObj = { en: "Roaring Tiger", cn: "咆哮猛虎" };
+            } else {
+                elementObj = getRandomItem(series.elements);
+            }
+            let slogan = getRandomItem(series.slogans);
+            let altFusion = getAltFusion(code, elementObj.en);
+
+            // 5. Build Cool Name
+            let cleanProd = prodObj.en.split(" ").pop().toUpperCase();
+            if(prodObj.en.includes("MA-1")) cleanProd = "MA-1";
+            let coolName = `ALT ${code}-25 : ${elementObj.en.split(" ")[0].toUpperCase()} ${cleanProd}`;
+
+            // 6. PROMPT CONSTRUCTION
+            let promptEN = `Product photography of a ${prodObj.en} in ${colorObj.en}, featuring ${elementObj.en} graphic design, prominent text details reading "${series.fullEnName}" and "${elementObj.en}", branding text "${altFusion}", slogan "${slogan}", ${techObj.en} details, ${series.stylePrompt}, studio lighting, clean background, high resolution, photorealistic, 8k, only ALT logo, no other brand logos --ar 3:4`;
+
+            let promptCN = `[產品] ${prodObj.cn} [顏色] ${colorObj.cn} + [元素] ${elementObj.cn} + [強制文字] "${series.fullEnName}" & "${elementObj.en}" + [複合詞] "${altFusion}" + [標語] "${slogan}"`;
+
+            let conceptText = `本款 ${prodObj.cn} 採用 **${colorObj.cn}** 為主色調。設計融合 ${series.name} 核心元素【${elementObj.cn}】，並將系列名稱 "${series.fullEnName}" 與元素名 "${elementObj.en}" 進行強烈的文字排版設計。搭配品牌複合詞【${altFusion}】與工藝細節，展現極致品牌力。`;
+
+            // 7. Render
+            const output = document.getElementById('output');
+            
+            if (isRare) {
+                output.classList.add('rare-drop');
+                document.getElementById('catTag').classList.add('rare-tag');
+            } else {
+                output.classList.remove('rare-drop');
+                document.getElementById('catTag').classList.remove('rare-tag');
+            }
+
+            document.getElementById('seriesTag').innerText = series.name;
+            document.getElementById('colorTag').innerText = colorObj.cn;
+            document.getElementById('techTag').innerText = techObj.cn;
+            document.getElementById('catTag').innerText = prodObj.category;
+
+            document.getElementById('fusionWord').innerText = `BRANDING: ${altFusion}`;
+            document.getElementById('coolName').innerText = coolName;
+            document.getElementById('realName').innerText = `${prodObj.cn} / ${prodObj.en}`;
+
+            document.getElementById('designConcept').innerHTML = conceptText;
+            document.getElementById('engSentence').innerText = `"${slogan}"`;
+            document.getElementById('mustHaveText').innerText = `+ "${series.fullEnName}" + "${elementObj.en}"`;
+
+            document.getElementById('promptEN').innerText = promptEN;
+            document.getElementById('promptCN').innerText = promptCN;
+
+            output.style.display = 'block';
+            output.style.animation = 'none';
+            output.offsetHeight; 
+            output.style.animation = null; 
+
+            let btns = document.querySelectorAll('button');
+            btns.forEach(b => b.classList.remove('active'));
+            if (selectedSeriesCode !== 'RANDOM') {
+                event.target.classList.add('active');
+            }
+        }
+
+        function copyPrompt() {
+            let text = document.getElementById('promptEN').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                let btn = document.querySelector('.copy-btn');
+                let originalText = btn.innerText;
+                btn.innerText = "已複製 (COPIED)";
+                btn.style.background = "#00ff41";
+                btn.style.color = "#000";
+                setTimeout(() => { 
+                    btn.innerText = originalText; 
+                    btn.style.background = "#222";
+                    btn.style.color = "#fff";
+                }, 1500);
+            });
+        }
+    </script>
+</body>
+</html>
